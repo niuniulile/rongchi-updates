@@ -488,7 +488,7 @@ a{color:var(--blue);text-decoration:none}
 
 var NAT = window.RC || null;
 var CFG_KEY = 'rongchi.cfg.v2';
-var VER = { code: 32, name: '2.2.2', assetWeb: 21 };
+var VER = { code: 32, name: '2.2.2', assetWeb: 22 };
 var POLL_DEF = 30;
 
 var S = {
@@ -1017,7 +1017,8 @@ function renderSites() {
     var st = siteStat(s);
     var watched = isWatched(s.id);
     var guns = S.siteGuns[s.id];
-    var folded = S.folded[s.id];
+    // 默认收拢：进入空位页所有站点只显示概览，点站点头才展开枪位；手动展开/收拢的状态继续保留
+    var folded = S.folded[s.id] !== false;
     h += '<div class="wall' + (watched ? ' w' : '') + '">' +
       '<div class="whead" onclick="toggleSite(\'' + esc(s.id) + '\')">' +
       '<div class="wr1">' +
