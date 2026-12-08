@@ -156,8 +156,26 @@ a{color:var(--blue);text-decoration:none}
 .gun.stale b,.gun.stale span{color:#ff9aa3}
 .gun.ghost{border-color:rgba(201,162,39,.45);background:rgba(201,162,39,.1)}
 .gun.ghost b,.gun.ghost span{color:#e8c56a}
+.gun.pending{border-color:rgba(61,90,117,.5);background:rgba(61,90,117,.1)}
+.gun.pending b,.gun.pending span{color:#9fb4c7}
 .gun.me:after{content:"我";position:absolute;top:0;right:0;font-size:9px;
   background:var(--green);color:#04120c;padding:1px 4px;border-bottom-left-radius:7px}
+/* 空闲枪高亮 + 点击反馈 */
+.gun.ok{box-shadow:inset 0 0 0 1px rgba(39,200,139,.28)}
+.gun:active{transform:scale(.96)}
+/* 站头空闲枪号预览 */
+.whead .freepeek{font-size:10.5px;color:#6ee9b8;margin-top:3px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;opacity:.9}
+/* 骨架屏 */
+.skline{height:13px;border-radius:7px;background:#0e1720;margin:9px 0}
+.skcard{border:1px solid var(--line);border-radius:15px;padding:12px 13px;margin-bottom:10px;
+  background:linear-gradient(165deg,var(--card),var(--bg2))}
+/* 刷新状态行 */
+.updline{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--tx3);margin:2px 2px 10px}
+.updline .dot{width:7px;height:7px;border-radius:50%;background:var(--tx3)}
+.updline .dot.ok{background:var(--green)}
+.updline .dot.bad{background:var(--red)}
+.updline .dot.wait{background:var(--orange)}
 
 /* ── 我的 ── */
 .acc{display:flex;align-items:center;gap:11px}
@@ -320,11 +338,13 @@ a{color:var(--blue);text-decoration:none}
     <button class="chip" data-f="free" onclick="setFilter(this)">有空位</button>
     <button class="chip" data-f="keda" onclick="setFilter(this)">科大内</button>
   </div>
+  <div class="updline" id="siteUpd"><span class="dot"></span><span id="siteUpdTxt">—</span></div>
   <div id="siteList"></div>
   <div class="legend">
     <em><i style="background:var(--green)"></i>空闲</em>
     <em><i style="background:var(--orange)"></i>充电中</em>
     <em><i style="background:#c9a227"></i>疑似占用</em>
+    <em><i style="background:#3d5a75"></i>待观察</em>
     <em><i style="background:#ff5f6d"></i>离线计费</em>
     <em><i style="background:#3d5a75"></i>离线</em>
     <em><i style="background:#243547"></i>未知</em>
@@ -488,7 +508,8 @@ a{color:var(--blue);text-decoration:none}
 
 var NAT = window.RC || null;
 var CFG_KEY = 'rongchi.cfg.v2';
-var VER = { code: 32, name: '2.2.2', assetWeb: 22 };
+var CACHE_KEY = 'rongchi.data.cache';
+var VER = { code: 32, name: '2.2.2', assetWeb: 23 };
 var POLL_DEF = 30;
 
 var S = {
@@ -505,9 +526,12 @@ var S = {
   at: 0,
   busy: false,
   seen: {},
+  ghostStreak: {},
+  alarmCool: {},
   filter: 'all',
   folded: {},
   loading: {},
+  fromCache: false,
   webCode: VER.assetWeb
 };
 
@@ -776,6 +800,9 @@ function applyPayload(j) {
   if (j.guns) {
     for (var k in j.guns) if (j.guns.hasOwnProperty(k)) S.siteGuns[k] = j.guns[k];
   }
+  // 落盘最近一次成功数据，供冷启动先回填（只读缓存，不代表最新）
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: S.at, data: j })); } catch (e) {}
+  S.fromCache = false;
   if (S.user) {
     var nm = S.user.nickName || S.user.nickname || S.user.name;
     if (nm && (!S.name || S.name === maskId(S.openId))) { S.name = nm; saveCfg(); }
@@ -784,7 +811,8 @@ function applyPayload(j) {
   observe();
   detect();
   render();
-  setStatus('更新于 ' + hhmm(S.at) + (S.errors.length ? ' · ' + S.errors.length + ' 站失败' : ''));
+  var suffix = S.errors.length ? ' · ' + S.errors.length + ' 站失败' : '';
+  setStatus((S.fromCache ? '缓存数据 ' : '更新于 ') + hhmm(S.at) + suffix);
 }
 
 /* 记录见过的枪（用于“离线但计费中”的判读） */
@@ -834,15 +862,30 @@ function gunState(g) {
   if (w === 0) return on ? 'idle' : 'off';
   return 'odd';
 }
+
+/* ghost 缓冲：同一把桩连续两轮仍无输出，才升级为「疑似占用」；单帧异常先标待观察，不打扰 */
+var GHOST_STREAK_NEED = 2;
+function resolveGun(g, sid) {
+  var raw = gunState(g);
+  if (raw !== 'ghost') {
+    if (sid) delete S.ghostStreak[sid + '|' + (g.pileNo || '') + '|' + (g.gunNo || '')];
+    return raw;
+  }
+  var key = sid + '|' + (g.pileNo || '') + '|' + (g.gunNo || '');
+  var n = (S.ghostStreak[key] || 0) + 1;
+  S.ghostStreak[key] = n;
+  return n >= GHOST_STREAK_NEED ? 'ghost' : 'pending';
+}
 function statOf(guns) {
-  var st = { total: 0, idle: 0, busy: 0, ghost: 0, stale: 0, off: 0, odd: 0, ok: 0 };
+  var st = { total: 0, idle: 0, busy: 0, ghost: 0, pending: 0, stale: 0, off: 0, odd: 0, ok: 0 };
   if (!guns) return st;
   for (var i = 0; i < guns.length; i++) {
-    var s = gunState(guns[i]);
+    var s = resolveGun(guns[i]);
     st.total++;
     if (s === 'idle') st.idle++;
     else if (s === 'busy') st.busy++;
     else if (s === 'ghost') st.ghost++;
+    else if (s === 'pending') st.pending++;
     else if (s === 'stale') st.stale++;
     else if (s === 'off') st.off++;
     else st.odd++;
@@ -864,6 +907,7 @@ function siteStat(s) {
     idle: num(s && s.stat && s.stat.idle) || 0,
     busy: num(s && s.stat && s.stat.busy) || 0,
     ghost: num(s && s.stat && s.stat.ghost) || 0,
+    pending: num(s && s.stat && s.stat.pending) || 0,
     stale: num(s && s.stat && s.stat.stale) || 0,
     off: num(s && s.stat && s.stat.off) || 0,
     odd: num(s && s.stat && s.stat.odd) || 0,
@@ -900,7 +944,7 @@ function renderHome() {
     $('heroUnit').textContent = '个空闲枪位';
     $('heroText').textContent = sites.length ? ('监控 ' + sites.length + ' 个站点 · 共 ' + agg.total + ' 把枪') : '还没有选择监控站点';
   }
-  $('heroAgo').textContent = S.at ? ago(S.at) : '';
+  $('heroAgo').textContent = (S.fromCache ? '缓存 · ' : '') + (S.at ? ago(S.at) : '');
   $('kTotal').textContent = agg.total;
   $('kBusy').textContent = agg.busy;
   $('kStale').textContent = agg.stale;
@@ -985,12 +1029,31 @@ function setFilter(el) {
   renderSites();
 }
 
+function freeGunPeek(sid) {
+  var arr = S.siteGuns[sid] || [];
+  var out = [];
+  for (var i = 0; i < arr.length; i++) {
+    if (resolveGun(arr[i], sid) === 'idle') out.push(String(arr[i].gunNo || '—'));
+  }
+  return out;
+}
 function renderSites() {
   var q = ($('q') && $('q').value || '').trim().toLowerCase();
   var f = S.filter;
   var all = ((S.data && S.data.sites) || []).slice();
   var box = $('siteList');
   if (!box) return;
+  if (!all.length) {
+    if (S.busy) {
+      var sk = '';
+      for (var s0 = 0; s0 < 6; s0++) sk += '<div class="skcard"><div class="skline" style="width:55%"></div><div class="skline" style="width:80%;opacity:.6"></div></div>';
+      box.innerHTML = sk;
+    } else {
+      box.innerHTML = '<div class="card dim" style="text-align:center;padding:26px">暂时读不到站点数据，点右上角刷新重试。</div>';
+    }
+    renderSiteUpd();
+    return;
+  }
   var list = all.filter(function (s) {
     if (q && String(s.name || '').toLowerCase().indexOf(q) < 0 &&
         String(s.addr || '').toLowerCase().indexOf(q) < 0) return false;
@@ -1036,7 +1099,12 @@ function renderSites() {
       esc(s.id) + '\',event)"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg></button>' +
       '<svg class="chev' + (folded ? '' : ' up') + '" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>' +
       '</div>' +
-      '<div class="ad">' + esc(s.addr || '') + pileTail(guns) + '</div>' +
+      '<div class="ad">' + esc(s.addr || '') + pileTail(guns) + '</div>';
+    var freeNos = freeGunPeek(s.id);
+    if (freeNos.length) {
+      h += '<div class="freepeek">空闲枪：' + esc(freeNos.slice(0, 8).join('、')) +
+        (freeNos.length > 8 ? ' 等 ' + freeNos.length + ' 把' : '') + '</div>';
+    }
       '</div>';
     if (!folded) {
       h += renderGuns(s);
@@ -1052,6 +1120,19 @@ function renderSites() {
     if (!folded) maybeLoadGuns(s, i);
   }
   box.innerHTML = h;
+  renderSiteUpd();
+}
+
+function renderSiteUpd() {
+  var dot = document.querySelector('#siteUpd .dot');
+  var txt = $('siteUpdTxt');
+  if (!dot || !txt) return;
+  if (S.busy) { dot.className = 'dot wait'; txt.textContent = '正在刷新…'; return; }
+  if (!S.data) { dot.className = 'dot wait'; txt.textContent = '等待数据'; return; }
+  var errs = (S.errors || []).length;
+  if (S.fromCache) { dot.className = 'dot wait'; txt.textContent = '显示的是上次缓存 ' + (S.at ? hhmm(S.at) : '') + '，下拉或点刷新更新'; return; }
+  if (errs) { dot.className = 'dot bad'; txt.textContent = '更新于 ' + hhmm(S.at) + ' · ' + errs + ' 站读取失败'; return; }
+  dot.className = 'dot ok'; txt.textContent = '更新于 ' + hhmm(S.at) + ' · ' + ago(S.at);
 }
 
 /* 首屏把所有可见站点都排进队列，靠泵限 4 并发，别一次把接口打满 */
@@ -1178,11 +1259,14 @@ function renderGuns(s) {
   for (var k = 0; k < groups.length; k++) {
     var grp = groups[k];
     grp.list.sort(function (a, b) {
+      var sa = resolveGun(a, s.id), sb = resolveGun(b, s.id);
+      if (sa === 'idle' && sb !== 'idle') return -1;
+      if (sb === 'idle' && sa !== 'idle') return 1;
       return String(a.gunNo || '').localeCompare(String(b.gunNo || ''), 'zh-Hans-CN', { numeric: true });
     });
     var idle = 0, busy = 0;
     for (var z = 0; z < grp.list.length; z++) {
-      var zs = gunState(grp.list[z]);
+      var zs = resolveGun(grp.list[z], s.id);
       if (zs === 'idle') idle++; else if (zs === 'busy') busy++;
     }
     h += '<div class="pilegrp"><div class="pilehead" title="' + esc('桩号 ' + grp.pile) + '">' +
@@ -1190,11 +1274,11 @@ function renderGuns(s) {
       '<i>' + grp.list.length + ' 把 · 空 ' + idle + (busy ? ' · 充 ' + busy : '') + '</i></div><div class="guns">';
     for (var j = 0; j < grp.list.length; j++) {
       var g2 = grp.list[j];
-      var st = gunState(g2);
+      var st = resolveGun(g2, s.id);
       var cls = st === 'idle' ? 'ok' : st === 'busy' ? 'busy' : st === 'ghost' ? 'ghost' :
-        st === 'stale' ? 'stale' : st === 'odd' ? 'odd' : 'off';
+        st === 'pending' ? 'pending' : st === 'stale' ? 'stale' : st === 'odd' ? 'odd' : 'off';
       var label = st === 'idle' ? '空闲' : st === 'busy' ? '充电中' :
-        st === 'ghost' ? '疑似占用' : st === 'stale' ? '计费中' :
+        st === 'ghost' ? '疑似占用' : st === 'pending' ? '待观察' : st === 'stale' ? '计费中' :
         st === 'odd' ? '未知' : '离线';
       var isMine = mine && String(g2.gunNo) === mine &&
         (!minePile || String(g2.pileNo) === minePile);
@@ -1283,6 +1367,7 @@ function relogin() { showGate(true); }
 function openUrl(u) { if (NAT && NAT.openUrl) nat('openUrl', u); else window.open(u, '_blank'); }
 
 /* ─────────── 变化检测 ─────────── */
+var ALARM_COOLDOWN = 5 * 60 * 1000; // 同一类提醒 5 分钟内不重复弹，防刷屏
 var prev = { activeKey: '', gunState: '', idle: {} };
 function detect() {
   var activeKey = S.active ? String(S.active.orderNo || S.active.id || '') : '';
@@ -1291,7 +1376,7 @@ function detect() {
   }
   if (cfgGet('notify', true) && S.active) {
     var mine = myGun();
-    var st = mine ? gunState(mine) : '';
+    var st = mine ? resolveGun(mine, S.active && S.active.siteId) : '';
     if (prev.gunState === 'busy' && st === 'idle') {
       alarm('枪位已变空闲', '你正在用的枪从「充电中」变成「空闲」，可能被拔了或车已充满。');
     }
@@ -1332,6 +1417,18 @@ function myGun() {
   return null;
 }
 function alarm(title, text) {
+  var key = title;
+  var now = Date.now();
+  var last = S.alarmCool[key] || 0;
+  if (now - last < ALARM_COOLDOWN) { return; }
+  S.alarmCool[key] = now;
+  // 清掉过期冷却记录，避免表越攒越大
+  var ks = Object.keys(S.alarmCool);
+  if (ks.length > 60) {
+    for (var i = 0; i < ks.length; i++) {
+      if (now - S.alarmCool[ks[i]] > ALARM_COOLDOWN) delete S.alarmCool[ks[i]];
+    }
+  }
   $('alarmTitle').textContent = title;
   $('alarmText').textContent = text;
   $('alarm').classList.add('on');
@@ -1394,6 +1491,12 @@ function boot() {
       if (o.versionCode) VER.code = o.versionCode;
     } catch (e) {}
   }
+
+  // 先回填上次成功缓存，避免冷启动白屏；缓存不代表最新，刷新后会覆盖
+  try {
+    var c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    if (c && c.data) { S.data = c.data; S.at = c.at || 0; S.fromCache = true; }
+  } catch (e) {}
 
   // 未绑定：一律进空位模式，不再拦登录页
   if (!S.openId) {
