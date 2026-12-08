@@ -1,0 +1,1425 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070b10">
+<title>荣驰充电</title>
+<style>
+:root{
+  --bg:#070b10;--bg2:#0c131b;--card:#111a24;--card2:#16222f;--line:#1e2c3c;
+  --tx:#e8f1f8;--tx2:#8ba0b5;--tx3:#5d7186;
+  --green:#27c88b;--green-d:#123f31;--orange:#ffa63d;--red:#ff5f6d;--blue:#4aa8ff;
+  --r:18px;--sh:0 8px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--tx);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  font-size:15px;line-height:1.5;overscroll-behavior:none}
+body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+button{font-family:inherit;font-size:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select{font-family:inherit;font-size:16px;color:var(--tx);background:#0a1219;
+  border:1px solid var(--line);border-radius:12px;padding:11px 13px;outline:none;width:100%}
+input:focus,select:focus{border-color:var(--green)}
+a{color:var(--blue);text-decoration:none}
+.hide{display:none!important}
+
+/* ── 顶栏 ── */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;
+  padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:rgba(7,11,16,.86);
+  backdrop-filter:blur(14px);border-bottom:1px solid rgba(30,44,60,.6)}
+.mark{width:34px;height:34px;border-radius:11px;flex:0 0 auto;display:grid;place-items:center;
+  background:linear-gradient(145deg,#27c88b,#158b62);box-shadow:0 4px 14px rgba(39,200,139,.35)}
+.mark svg{width:20px;height:20px;fill:#04120c}
+.ttl{flex:1;min-width:0}
+.ttl b{display:block;font-size:16px;letter-spacing:.3px}
+.ttl span{display:block;font-size:11px;color:var(--tx3);margin-top:1px}
+.icobtn{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;
+  background:var(--card);border:1px solid var(--line)}
+.icobtn:active{background:var(--card2)}
+.icobtn svg{width:18px;height:18px;fill:none;stroke:var(--tx2);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.spin svg{animation:sp .9s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ── 通用 ── */
+.page{padding:14px 14px 6px;display:none;animation:fade .18s ease}
+.page.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.card{background:linear-gradient(160deg,var(--card),var(--bg2));border:1px solid var(--line);
+  border-radius:var(--r);padding:15px;margin-bottom:12px;box-shadow:var(--sh)}
+.h2{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--tx2);
+  letter-spacing:.5px;margin:2px 2px 10px;font-weight:600}
+.h2 .dot{width:6px;height:6px;border-radius:50%;background:var(--green)}
+.h2 .sp{flex:1}
+.pill{font-size:11px;padding:3px 9px;border-radius:999px;background:var(--card2);
+  color:var(--tx2);border:1px solid var(--line);white-space:nowrap}
+.pill.g{color:#5ee2ad;background:rgba(39,200,139,.12);border-color:rgba(39,200,139,.3)}
+.pill.o{color:#ffc078;background:rgba(255,166,61,.13);border-color:rgba(255,166,61,.3)}
+.pill.r{color:#ff9aa3;background:rgba(255,95,109,.13);border-color:rgba(255,95,109,.3)}
+.pill.y{color:#e8c56a;background:rgba(201,162,39,.13);border-color:rgba(201,162,39,.3)}
+.row{display:flex;align-items:center;gap:10px}
+.row+.row{margin-top:10px}
+.grow{flex:1;min-width:0}
+.mut{color:var(--tx2)}.dim{color:var(--tx3);font-size:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:11px 16px;border-radius:13px;background:var(--card2);border:1px solid var(--line);
+  color:var(--tx);font-weight:600;font-size:14px}
+.btn:active{transform:scale(.98)}
+.btn.g{background:linear-gradient(145deg,#2ad494,#17a06f);border-color:transparent;color:#04120c}
+.btn.o{background:rgba(255,166,61,.14);border-color:rgba(255,166,61,.35);color:#ffc078}
+.btn.w{width:100%}
+.btn.sm{padding:8px 12px;font-size:13px;border-radius:11px}
+.btn[disabled]{opacity:.5}
+
+/* ── 概览 ── */
+.hero{position:relative;overflow:hidden;padding:18px 16px}
+.hero:before{content:"";position:absolute;inset:-40% -20% auto auto;width:230px;height:230px;
+  background:radial-gradient(circle,rgba(39,200,139,.22),transparent 62%);pointer-events:none}
+.hero.idle:before{background:radial-gradient(circle,rgba(74,168,255,.16),transparent 62%)}
+.hstat{display:flex;align-items:baseline;gap:8px;margin:2px 0 4px}
+.hstat b{font-size:44px;line-height:1;font-weight:800;letter-spacing:-1px;
+  font-variant-numeric:tabular-nums}
+.hstat span{color:var(--tx2);font-size:13px}
+.htxt{color:var(--tx2);font-size:13px;margin-top:6px}
+.hgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.hcell{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:13px;
+  padding:9px 10px;text-align:center}
+.hcell b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.hcell span{font-size:11px;color:var(--tx3)}
+
+/* ── 站点列表 ── */
+.searchbar{position:relative;margin-bottom:10px}
+.searchbar svg{position:absolute;left:12px;top:12px;width:17px;height:17px;
+  fill:none;stroke:var(--tx3);stroke-width:1.8;stroke-linecap:round}
+.searchbar input{padding-left:36px;background:var(--card);border-color:var(--line)}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;padding:7px 13px;border-radius:999px;background:var(--card);
+  border:1px solid var(--line);color:var(--tx2);font-size:13px}
+.chip.on{background:rgba(39,200,139,.13);border-color:rgba(39,200,139,.4);color:#63e6b4}
+.site{background:linear-gradient(160deg,var(--card),var(--bg2));border:1px solid var(--line);
+  border-radius:15px;padding:12px 13px;margin-bottom:9px}
+.site:active{border-color:#2b3f55}
+.site .top2{display:flex;align-items:flex-start;gap:9px}
+.site .nm{font-size:14.5px;font-weight:650;line-height:1.35;word-break:break-all}
+.site .ad{font-size:11.5px;color:var(--tx3);margin-top:2px}
+.site .k{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.bar{display:flex;height:6px;border-radius:99px;overflow:hidden;background:#0a1219;margin-top:10px}
+.bar i{display:block;height:100%;transition:width .35s ease}
+.b1{background:var(--green)}.b2{background:var(--orange)}.b3{background:#3d5a75}.b4{background:#243547}.b5{background:#c9a227}
+.legend{display:flex;gap:13px;flex-wrap:wrap;margin-top:9px;font-size:11px;color:var(--tx3)}
+.legend em{font-style:normal;display:inline-flex;align-items:center;gap:5px}
+.legend i{width:8px;height:8px;border-radius:3px;display:inline-block}
+.star{width:28px;height:28px;display:grid;place-items:center;border-radius:9px;flex:0 0 auto}
+.star svg{width:17px;height:17px;fill:none;stroke:var(--tx3);stroke-width:1.7;stroke-linejoin:round}
+.star.on svg{fill:rgba(255,166,61,.9);stroke:#ffa63d}
+/* ── 扁平枪位墙 ── */
+.wall{background:linear-gradient(165deg,var(--card),var(--bg2));border:1px solid var(--line);
+  border-radius:15px;padding:10px 11px 12px;margin-bottom:10px;min-width:0;overflow:hidden}
+.wall.w{border-color:rgba(39,200,139,.28)}
+.whead{display:block;cursor:pointer;min-width:0}
+.whead .wr1{display:flex;align-items:center;gap:6px;min-width:0}
+.whead .nm{flex:1 1 auto;min-width:0;font-size:14px;font-weight:650;line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.whead .ad{font-size:11px;color:var(--tx3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wtag{display:inline-block;margin-left:5px;padding:1px 5px;border-radius:5px;font-size:9.5px;
+  font-weight:600;color:#63e6b4;background:rgba(39,200,139,.14);vertical-align:1px}
+.wk{display:flex;gap:4px;flex:0 0 auto;flex-wrap:nowrap;justify-content:flex-end}
+.wk .pill{padding:2px 6px;font-size:10.5px;white-space:nowrap}
+.chev{width:16px;height:16px;flex:0 0 auto;fill:none;stroke:var(--tx3);stroke-width:2;
+  stroke-linecap:round;transition:transform .2s}
+.chev.up{transform:rotate(180deg)}
+.wfoot{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.guns{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:7px;margin-top:11px}
+.pilegrp{margin-top:11px}
+.pilegrp:first-child{margin-top:11px}
+.pilehead{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--tx3);
+  margin:0 0 6px;letter-spacing:.02em;min-width:0}
+.pilehead:before{content:"";width:3px;height:10px;border-radius:2px;background:var(--green);opacity:.65;flex:0 0 auto}
+.pilehead em{font-style:normal;color:var(--tx2);font-weight:600;white-space:nowrap}
+.pilehead i{font-style:normal;margin-left:auto;font-size:10px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pilegrp .guns{margin-top:0}
+.ptail{margin-left:6px;color:var(--tx3);font-size:11px;opacity:.85}
+.gun.load{grid-column:1/-1;color:var(--tx3);font-size:12px;padding:14px 8px;text-align:center}
+.gun{position:relative;border-radius:11px;padding:8px 4px 7px;text-align:center;
+  border:1px solid var(--line);background:#0d151e;overflow:hidden}
+.gun b{display:block;font-size:11px;color:var(--tx2);font-weight:600}
+.gun span{display:block;font-size:10px;margin-top:2px;color:var(--tx3)}
+.gun.ok{border-color:rgba(39,200,139,.45);background:rgba(39,200,139,.1)}
+.gun.ok b,.gun.ok span{color:#6ee9b8}
+.gun.busy{border-color:rgba(255,166,61,.45);background:rgba(255,166,61,.1)}
+.gun.busy b,.gun.busy span{color:#ffc078}
+.gun.off{border-color:#243547;background:#0a1119;opacity:.62}
+.gun.odd{border-color:rgba(74,168,255,.4);background:rgba(74,168,255,.08)}
+.gun.odd b,.gun.odd span{color:#8cc6ff}
+.gun.stale{border-color:rgba(255,95,109,.45);background:rgba(255,95,109,.1)}
+.gun.stale b,.gun.stale span{color:#ff9aa3}
+.gun.ghost{border-color:rgba(201,162,39,.45);background:rgba(201,162,39,.1)}
+.gun.ghost b,.gun.ghost span{color:#e8c56a}
+.gun.me:after{content:"我";position:absolute;top:0;right:0;font-size:9px;
+  background:var(--green);color:#04120c;padding:1px 4px;border-bottom-left-radius:7px}
+
+/* ── 我的 ── */
+.acc{display:flex;align-items:center;gap:11px}
+.ava{width:42px;height:42px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
+  background:linear-gradient(145deg,#1d2f3f,#14202c);border:1px solid var(--line);
+  font-weight:700;color:#9fe9c9;font-size:15px}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:9px 0;
+  border-bottom:1px dashed rgba(30,44,60,.7);font-size:13.5px}
+.kv:last-child{border-bottom:0}
+.kv span{color:var(--tx3);flex:0 0 auto}
+.kv b{font-weight:600;text-align:right;word-break:break-all}
+.list{display:flex;flex-direction:column;gap:2px}
+.li{display:flex;align-items:center;gap:11px;padding:12px 2px;border-bottom:1px solid rgba(30,44,60,.55)}
+.li:last-child{border-bottom:0}
+.li .ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;
+  background:var(--card2);flex:0 0 auto}
+.li .ic svg{width:16px;height:16px;fill:none;stroke:var(--tx2);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.li .t{flex:1;min-width:0}
+.li .t b{display:block;font-size:14px;font-weight:600}
+.li .t span{display:block;font-size:11.5px;color:var(--tx3);margin-top:1px}
+.sw{width:46px;height:27px;border-radius:99px;background:#26313d;position:relative;
+  transition:background .2s;flex:0 0 auto;border:0}
+.sw:after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;
+  background:#8ba0b5;transition:.2s}
+.sw.on{background:rgba(39,200,139,.85)}
+.sw.on:after{left:22px;background:#04120c}
+.sw:disabled{opacity:.45}
+.note{font-size:12px;color:var(--tx3);line-height:1.65;margin-top:8px}
+.note b{color:var(--tx2);font-weight:600}
+.warnbox{border:1px solid rgba(255,166,61,.3);background:rgba(255,166,61,.07);
+  border-radius:12px;padding:10px 12px;font-size:12px;color:#ffc078;line-height:1.6}
+
+/* ── 底栏 ── */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;
+  background:rgba(9,14,20,.92);backdrop-filter:blur(16px);border-top:1px solid rgba(30,44,60,.8);
+  padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:7px 0 5px;color:var(--tx3);font-size:10.5px;border-radius:12px}
+.nav button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
+.nav button.on{color:#5ee2ad}
+
+/* ── 登录层 ── */
+.gate{position:fixed;inset:0;z-index:60;background:radial-gradient(700px 380px at 50% -10%,#14312a,#070b10 55%);
+  display:none;flex-direction:column;padding:calc(28px + env(safe-area-inset-top)) 20px 26px;overflow:auto}
+.gate.on{display:flex}
+.gate .lg{width:62px;height:62px;border-radius:20px;display:grid;place-items:center;margin-bottom:18px;
+  background:linear-gradient(145deg,#27c88b,#12845c);box-shadow:0 10px 30px rgba(39,200,139,.35)}
+.gate .lg svg{width:34px;height:34px;fill:#04120c}
+.gate h1{font-size:24px;margin:0 0 5px;letter-spacing:.5px}
+.gate p{color:var(--tx2);font-size:13.5px;margin:0 0 20px;line-height:1.6}
+.tabs{display:flex;background:#0d151e;border:1px solid var(--line);border-radius:13px;padding:4px;gap:4px;margin-bottom:16px}
+.tabs button{flex:1;padding:9px 0;border-radius:10px;color:var(--tx2);font-size:13.5px;font-weight:600}
+.tabs button.on{background:var(--card2);color:var(--tx)}
+.fld{margin-bottom:11px}
+.fld label{display:block;font-size:11.5px;color:var(--tx3);margin:0 2px 6px}
+.accts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.accts button{padding:8px 12px;border-radius:11px;border:1px solid var(--line);
+  background:var(--card);font-size:12.5px;color:var(--tx2)}
+.gmsg{font-size:12.5px;color:var(--red);min-height:18px;margin-top:8px}
+
+/* 弹层 */
+.sheet{position:fixed;inset:0;z-index:50;display:none}
+.sheet.on{display:block}
+.sheet .mask{position:absolute;inset:0;background:rgba(0,0,0,.6);animation:fade .18s}
+.sheet .panel{position:absolute;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;
+  background:var(--bg2);border-radius:22px 22px 0 0;border-top:1px solid var(--line);
+  padding:8px 16px calc(20px + env(safe-area-inset-bottom));animation:up .22s ease}
+@keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+.grab{width:38px;height:4px;border-radius:99px;background:#2b3a4b;margin:6px auto 12px}
+.sheet h3{margin:0 0 4px;font-size:17px}
+.sheet .sub{color:var(--tx3);font-size:12px;margin-bottom:14px}
+
+/* toast / 报警 */
+#toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,10px);z-index:80;
+  background:rgba(20,30,40,.96);border:1px solid var(--line);color:var(--tx);
+  padding:10px 16px;border-radius:12px;font-size:13px;opacity:0;transition:.22s;
+  pointer-events:none;max-width:86vw;text-align:center;box-shadow:var(--sh)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#alarm{position:fixed;inset:0;z-index:70;background:rgba(4,7,10,.86);display:none;
+  align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(4px)}
+#alarm.on{display:flex}
+.albox{width:100%;max-width:340px;background:linear-gradient(160deg,#16232f,#0d151e);
+  border:1px solid rgba(39,200,139,.35);border-radius:22px;padding:22px;text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.albox .ring{width:64px;height:64px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;
+  background:rgba(39,200,139,.14);border:1px solid rgba(39,200,139,.35);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(39,200,139,.35)}50%{box-shadow:0 0 0 12px rgba(39,200,139,0)}}
+.albox .ring svg{width:30px;height:30px;fill:none;stroke:#5ee2ad;stroke-width:2}
+.albox h3{margin:0 0 6px;font-size:19px}
+.albox p{margin:0 0 18px;color:var(--tx2);font-size:13px;line-height:1.6}
+.prog{height:6px;background:#0a1219;border-radius:99px;overflow:hidden;margin-top:10px}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#27c88b,#4aa8ff);transition:width .25s}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="mark"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div>
+  <div class="ttl"><b>荣驰充电</b><span id="statusLine">正在连接…</span></div>
+  <button class="icobtn" id="btnRefresh" title="刷新" onclick="refresh(true)">
+    <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>
+  <button class="icobtn" onclick="openSheet('sheetSet')" title="设置">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 7 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 7a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 3V3a2 2 0 1 1 4 0v.1A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 9h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.6 2z"/></svg></button>
+</div>
+
+<!-- ============ 概览 ============ -->
+<section class="page on" id="pg-home">
+  <div class="card hero" id="heroCard">
+    <div class="row"><span class="pill" id="heroPill">读取中</span><span class="grow"></span>
+      <span class="dim" id="heroAgo"></span></div>
+    <div class="hstat"><b id="heroNum">—</b><span id="heroUnit">个空闲枪位</span></div>
+    <div class="htxt" id="heroText">正在读取你关注的站点…</div>
+    <div class="hgrid">
+      <div class="hcell"><b id="kTotal">—</b><span>总枪位</span></div>
+      <div class="hcell"><b id="kBusy">—</b><span>充电中</span></div>
+      <div class="hcell"><b id="kStale" style="color:#ff9aa3">—</b><span>离线计费</span></div>
+    </div>
+  </div>
+
+  <div class="card hide" id="myOrderCard">
+    <div class="h2"><span class="dot"></span>我的这一单<span class="sp"></span>
+      <span class="pill" id="myGunPill">—</span></div>
+    <div class="row" style="margin-top:2px">
+      <div class="grow">
+        <div id="myOrderName" style="font-size:14.5px;font-weight:650">没有进行中的订单</div>
+        <div class="dim" id="myOrderSub">下单后这里会显示枪号和站点</div>
+      </div>
+      <button class="btn sm" onclick="switchView('sites')">去挑枪</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="h2"><span class="dot"></span>监控的站点<span class="sp"></span>
+      <button class="btn sm" onclick="switchView('sites')">管理</button></div>
+    <div id="homeWatch" class="dim">还没有勾选站点，去「空位」里点星标。</div>
+  </div>
+
+  <div class="card">
+    <div class="h2"><span class="dot"></span>提醒</div>
+    <div class="list">
+      <div class="li">
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 3 1 4 1 7h12c0-3 1-4 1-7a7 7 0 0 0-7-7z"/><path d="M9 19h6"/></svg></div>
+        <div class="t"><b>本机后台监控</b><span>锁屏也保一条静默通知，站点由手机自己盯</span></div>
+        <span class="pill g" id="localPill">常驻</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 空位 ============ -->
+<section class="page" id="pg-sites">
+  <div class="searchbar">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" placeholder="搜索站点名 / 地址" oninput="renderSites()">
+  </div>
+  <div class="filters" id="filters">
+    <button class="chip" data-f="watch" onclick="setFilter(this)">我监控的</button>
+    <button class="chip on" data-f="all" onclick="setFilter(this)">全部</button>
+    <button class="chip" data-f="free" onclick="setFilter(this)">有空位</button>
+    <button class="chip" data-f="keda" onclick="setFilter(this)">科大内</button>
+  </div>
+  <div id="siteList"></div>
+  <div class="legend">
+    <em><i style="background:var(--green)"></i>空闲</em>
+    <em><i style="background:var(--orange)"></i>充电中</em>
+    <em><i style="background:#c9a227"></i>疑似占用</em>
+    <em><i style="background:#ff5f6d"></i>离线计费</em>
+    <em><i style="background:#3d5a75"></i>离线</em>
+    <em><i style="background:#243547"></i>未知</em>
+  </div>
+</section>
+
+<!-- ============ 我的 ============ -->
+<section class="page" id="pg-me">
+  <div class="card">
+    <div class="acc">
+      <div class="ava" id="ava">—</div>
+      <div class="grow">
+        <div style="font-size:16px;font-weight:700" id="meName">空位模式</div>
+        <div class="dim" id="meOid">只看站点空位与提醒</div>
+      </div>
+    </div>
+    <div class="kv" style="margin-top:10px"><span>安装包版本</span><b id="meVer">—</b></div>
+    <div class="kv"><span>界面版本</span><b id="meWeb">—</b></div>
+    <div class="kv"><span>更新状态</span><b id="updState">未检查</b></div>
+  </div>
+
+  <div class="card">
+    <div class="h2"><span class="dot"></span>高级<span class="sp"></span></div>
+    <div class="row">
+      <button class="btn grow" onclick="openSheet('sheetPush')">微信身份</button>
+      <button class="btn" onclick="openSheet('sheetSet')">设置</button>
+    </div>
+    <div class="note">绑定 openId 后可查看自己的订单；不绑定也能看站点空位。</div>
+  </div>
+
+  <div class="card">
+    <div class="h2"><span class="dot"></span>提醒</div>
+    <div class="list">
+      <div class="li"><div class="ic"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/></svg></div>
+        <div class="t"><b>充电结束 / 枪被拔提醒</b><span>订单消失或枪位变化时提醒</span></div>
+        <button class="sw on" id="swNotify" onclick="tog('notify',this)"></button></div>
+      <div class="li"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></div>
+        <div class="t"><b>空位超过阈值提醒</b><span id="thSub">监控站点 2 个空位</span></div>
+        <button class="sw on" id="swVac" onclick="tog('vacancy',this)"></button></div>
+      <div class="li"><div class="ic"><svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg></div>
+        <div class="t"><b>弹窗时响一声</b><span>没声音的场合可以关掉</span></div>
+        <button class="sw on" id="swSound" onclick="tog('sound',this)"></button></div>
+      <div class="li"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></div>
+        <div class="t"><b>通知权限 / 测试</b><span>点一下发一条测试通知</span></div>
+        <button class="btn sm" onclick="testNotify()">测试</button></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="h2"><span class="dot"></span>关于</div>
+    <div class="note" style="margin-top:0">
+      荣驰充电助手 · 湖南科技大学校内站点空位监控。数据来自「荣驰充电」小程序公开接口，只读不改单；
+      充电、支付、退款请回到微信小程序完成。判定优先看工位与在线状态，功率/电压只作辅助：在线且工位 2 并有输出 = 充电中；
+      在线但工位 2 且零功率零压 = 疑似占用（可能满电静置、插枪待启动或表计未上报，不代表一定故障）；离线但工位 2 = 离线计费（枪被拔/结算中）；在线且工位 0 = 真正空闲。
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn grow sm" onclick="openUrl('https://jiamandian.com')">打开荣驰官网</button>
+      <button class="btn grow sm" onclick="checkUpdate(true)">检查界面更新</button>
+    </div>
+    <div class="note" style="margin-top:8px">界面有新版时在软件内直接更新，不用重装安装包；原生功能改动才需要发新包。</div>
+  </div>
+</section>
+
+<!-- ============ 底栏 ============ -->
+<nav class="nav">
+  <button class="on" data-v="home" onclick="switchView('home')">
+    <svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg>概览</button>
+  <button data-v="sites" onclick="switchView('sites')">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>空位</button>
+  <button data-v="me" onclick="switchView('me')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>我的</button>
+</nav>
+
+<!-- ============ 登录层 ============ -->
+<div class="gate" id="gate">
+  <div class="lg"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div>
+  <h1>荣驰充电</h1>
+  <p>填入你的微信 openId 后进入；不想绑定也可以往下点「跳过」，空位照样能看。</p>
+
+  <div id="gateWx">
+    <div id="gateAccts" class="accts"></div>
+    <div class="fld"><label>openId</label>
+      <input id="gateOid" placeholder="o 开头的一串字符" autocomplete="off" spellcheck="false"></div>
+    <div class="fld"><label>备注名</label>
+      <input id="gateNick" placeholder="例如 宿舍-阿涛" autocomplete="off"></div>
+    <button class="btn g w" id="gateBtn" onclick="wxLogin()">绑定并进入</button>
+  </div>
+
+  <div class="note" style="text-align:center;margin:16px 0 8px">或者</div>
+  <button class="btn w" onclick="skipGate()">跳过，先看空位</button>
+  <div class="note" style="margin-top:8px">不绑定也能用：看 14 个站点的实时空位、收空位和拔枪提醒。只有「我的订单」需要微信身份。</div>
+</div>
+
+<!-- ============ 设置弹层 ============ -->
+<div class="sheet" id="sheetSet">
+  <div class="mask" onclick="closeSheet('sheetSet')"></div>
+  <div class="panel">
+    <div class="grab"></div>
+    <h3>设置</h3>
+    <div class="sub">刷新频率、监控与更新</div>
+
+    <div class="kv"><span>刷新频率</span><b id="setPollTxt">—</b></div>
+    <div class="row" style="margin:10px 0 14px">
+      <select id="selPoll" onchange="setPoll(this.value)">
+        <option value="15">15 秒（激进）</option>
+        <option value="30">30 秒（默认）</option>
+        <option value="60">60 秒（省电）</option>
+        <option value="120">2 分钟</option>
+        <option value="300">5 分钟</option>
+      </select>
+    </div>
+
+    <div class="li"><div class="t"><b>仅充电时高频刷新</b><span>没有订单时自动降到 60 秒</span></div>
+      <span class="pill g">已启用</span></div>
+
+    <div class="h2" style="margin-top:16px"><span class="dot"></span>数据</div>
+    <button class="btn w" onclick="refresh(true)">立即刷新一次</button>
+    <button class="btn w" style="margin-top:8px" onclick="clearSeen()">清空"已看过"记录</button>
+    <div class="note" id="diagTxt"></div>
+  </div>
+</div>
+
+<!-- ============ 推送账号弹层 ============ -->
+<div class="sheet" id="sheetPush">
+  <div class="mask" onclick="closeSheet('sheetPush')"></div>
+  <div class="panel">
+    <div class="grab"></div>
+    <h3>高级</h3>
+    <div class="sub">两个都可选。不填也能用：空位、提醒、本机监控都正常。</div>
+
+    <div class="h2" style="margin-top:14px"><span class="dot"></span>微信身份<span class="sp"></span></div>
+    <div class="kv"><span>当前</span><b id="advOidShow">未绑定</b></div>
+    <div class="fld" style="margin-top:8px"><label>openId</label>
+      <input id="advOid" placeholder="绑定后概览才会显示「我的这一单」"></div>
+    <button class="btn" style="margin-top:8px" onclick="toast('请手填 openId')">自动获取</button>
+    <div class="sub" id="autoIdStat" style="margin:6px 0 2px">如不确定 openId，可先跳过，站点空位与提醒不受影响。</div>
+    <div class="row" style="margin-top:6px">
+      <button class="btn grow sm" onclick="bindAdv()">绑定微信身份</button>
+      <button class="btn grow sm" onclick="unbindAdv()">解绑</button>
+    </div>
+    <div class="note">自动获取会读这台电脑的微信缓存，找到你自己的 openId 直接绑上；找不到再手填。绑定只为了让「我的这一单」显示你自己的订单，站点空位与提醒不需要它。</div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="alarm">
+  <div class="albox">
+    <div class="ring"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></div>
+    <h3 id="alarmTitle">有空位了</h3>
+    <p id="alarmText"></p>
+    <button class="btn g w" onclick="closeAlarm()">知道了</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ══════════════════════════════════════════════════════════
+   荣驰充电助手 v2 · 单文件界面
+   原生桥：window.RC（Android WebView 注入），网页版走同源接口
+   ══════════════════════════════════════════════════════════ */
+
+var NAT = window.RC || null;
+var CFG_KEY = 'rongchi.cfg.v2';
+var VER = { code: 32, name: '2.2.2', assetWeb: 20 };
+var POLL_DEF = 30;
+
+var S = {
+  view: 'home',
+  data: null,
+  openId: '',
+  name: '',
+  accounts: [],
+  user: null,
+  guns: {},
+  siteGuns: {},
+  active: null,
+  errors: [],
+  at: 0,
+  busy: false,
+  seen: {},
+  filter: 'all',
+  folded: {},
+  loading: {},
+  webCode: VER.assetWeb
+};
+
+var DEFAULT_CFG = {
+  openId: '', name: '', accounts: [], poll: POLL_DEF,
+  notify: true, vacancy: true, sound: true,
+  watch: {}, seen: {}
+};
+
+var WATCH_DEF_TH = 2;
+
+/* ─────────── 小工具 ─────────── */
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+function hhmm(t) { var d = new Date(t || Date.now()); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+function ago(t) {
+  if (!t) return '';
+  var s = Math.max(0, Math.floor((Date.now() - t) / 1000));
+  if (s < 10) return '刚刚';
+  if (s < 60) return s + ' 秒前';
+  if (s < 3600) return Math.floor(s / 60) + ' 分钟前';
+  return Math.floor(s / 3600) + ' 小时前';
+}
+function toast(msg, ms) {
+  var t = $('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(function () { t.classList.remove('on'); }, ms || 2200);
+}
+function vib(ms) {
+  try {
+    if (NAT && NAT.vibrate) NAT.vibrate(ms || 60);
+    else if (navigator.vibrate) navigator.vibrate(ms || 60);
+  } catch (e) {}
+}
+
+/* ─────────── 配置持久化 ─────────── */
+function loadCfg() {
+  var c = {};
+  try { c = JSON.parse(localStorage.getItem(CFG_KEY) || '{}') || {}; } catch (e) { c = {}; }
+  for (var k in DEFAULT_CFG) if (!(k in c)) c[k] = DEFAULT_CFG[k];
+  if (!c.accounts || !c.accounts.length) c.accounts = [];
+  if (!c.watch || typeof c.watch !== 'object') c.watch = {};
+  if (!c.seen || typeof c.seen !== 'object') c.seen = {};
+  S.openId = c.openId || '';
+  S.name = c.name || '';
+  S.accounts = c.accounts;
+  S.seen = c.seen;
+  S.cfg = c;
+}
+function saveCfg() {
+  var c = S.cfg || {};
+  c.openId = S.openId;
+  c.name = S.name;
+  c.accounts = S.accounts;
+  c.seen = S.seen;
+  try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); } catch (e) {}
+}
+function cfgGet(k, d) { return (S.cfg && S.cfg[k] !== undefined) ? S.cfg[k] : d; }
+function cfgSet(k, v) { if (!S.cfg) S.cfg = {}; S.cfg[k] = v; saveCfg(); }
+
+/* ─────────── 原生桥 ─────────── */
+function nat(fn) {
+  try {
+    if (NAT && typeof NAT[fn] === 'function') return NAT[fn].apply(NAT, [].slice.call(arguments, 1));
+  } catch (e) { console.warn('bridge', fn, e); }
+  return null;
+}
+function nativeFail(msg) {
+  S.busy = false;
+  setStatus('连不上数据接口 · ' + (msg || '检查网络'));
+  toast('刷新失败：' + (msg || '网络异常'));
+}
+
+/* ─────────── 视图 ─────────── */
+function switchView(v) {
+  S.view = v;
+  var pages = document.querySelectorAll('.page');
+  for (var i = 0; i < pages.length; i++) pages[i].classList.toggle('on', pages[i].id === 'pg-' + v);
+  var btns = document.querySelectorAll('.nav button');
+  for (var j = 0; j < btns.length; j++) btns[j].classList.toggle('on', btns[j].getAttribute('data-v') === v);
+  if (v === 'sites') renderSites();
+  if (v === 'me') renderMe();
+  window.scrollTo(0, 0);
+}
+
+function setStatus(t) { var el = $('statusLine'); if (el) el.textContent = t; }
+
+/* ─────────── 页面热更新 ─────────── */
+function updStateText(t, color) {
+  var el = $('updState');
+  if (el) { el.textContent = t; el.style.color = color || ''; }
+}
+function checkUpdate(manual) {
+  if (!NAT || !NAT.checkUpdate) { updStateText('当前环境不支持'); if (manual) toast('当前环境不支持应用内更新'); return; }
+  updStateText('检查中…');
+  nat('checkUpdate');
+}
+window.__onUpdateCheck = function (o) {
+  if (!o || o.ok === false) {
+    updStateText('检查失败', '#ff9aa3');
+    if (o && o.msg) toast('检查失败：' + o.msg);
+    return;
+  }
+  var web = o.web || null;
+  var remote = web ? num(web.code) : 0;
+  if (remote > S.webCode) {
+    var notes = web.notes || '';
+    updStateText('发现新版 #' + remote, '#27c88b');
+    if (window.confirm('发现界面新版本 #' + remote + (notes ? '\n' + notes : '') + '，现在更新？')) {
+      nat('applyWebUpdate');
+    }
+  } else {
+    updStateText('已是最新', '#27c88b');
+    if (manual) toast('界面已是最新');
+  }
+};
+window.__onUpdate = function (o) {
+  if (!o) return;
+  if (o.phase === 'error') { updStateText('更新失败', '#ff9aa3'); toast('更新失败：' + (o.msg || '')); return; }
+  if (o.phase === 'webdone') {
+    if (o.reload) { updStateText('已更新', '#27c88b'); toast('界面已更新，正在重载…'); }
+    else updStateText('已是最新', '#27c88b');
+  }
+};
+
+/* ─────────── 登录 ─────────── */
+function showGate(on) {
+  var g = $('gate');
+  if (!g) return;
+  g.classList.toggle('on', !!on);
+  if (on) renderGateAccts();
+}
+function soloOn() { return !S.openId && !!cfgGet('solo', false); }
+function skipGate() {
+  cfgSet('solo', true);
+  nat('setSolo', true);
+  showGate(false);
+  renderMe();
+  refresh(true);
+  startTimer();
+  toast('空位模式：只看站点，个人订单需要绑定');
+}
+function bindNow() { cfgSet('solo', false); showGate(true); }
+function bindAdv() {
+  var el = $('advOid');
+  acceptIdentity(el ? el.value : '', '');
+  closeSheet('sheetPush');
+  toast('已绑定，概览会显示你的订单');
+}
+function unbindAdv() {
+  S.openId = ''; S.name = '';
+  cfgSet('solo', true); nat('setSolo', true); nat('setOpenId', '');
+  saveCfg();
+  renderMe(); renderHome(); refresh(true);
+  toast('已解绑，回到只看空位');
+}
+function renderGateAccts() {
+  var box = $('gateAccts');
+  if (!box) return;
+  if (!S.accounts.length) { box.innerHTML = ''; return; }
+  var h = '';
+  for (var i = 0; i < S.accounts.length; i++) {
+    var a = S.accounts[i];
+    h += '<button onclick="pickAcct(\'' + esc(a.id).replace(/'/g, '') + '\')">' + esc(a.name || maskId(a.id)) + '</button>';
+  }
+  box.innerHTML = h;
+}
+function maskId(id) {
+  if (!id) return '—';
+  if (id.length <= 12) return id;
+  return id.slice(0, 6) + '…' + id.slice(-4);
+}
+function pickAcct(id) {
+  var a = S.accounts.filter(function (x) { return x.id === id; })[0];
+  if (!a) return;
+  $('gateOid').value = a.id;
+  $('gateNick').value = a.name || '';
+}
+function acceptIdentity(id, name) {
+  id = (id || '').trim();
+  name = (name || '').trim();
+  if (id.length < 10) { gateMsg('openId 看起来不对，至少 10 个字符'); return; }
+  S.openId = id; S.name = name || maskId(id);
+  cfgSet('solo', false);
+  nat('setSolo', false);
+  var found = false;
+  for (var i = 0; i < S.accounts.length; i++) {
+    if (S.accounts[i].id === id) { S.accounts[i].name = S.name; found = true; }
+  }
+  if (!found) S.accounts.unshift({ id: id, name: S.name });
+  S.accounts = S.accounts.slice(0, 6);
+  saveCfg();
+  nat('setOpenId', id);
+  nat('setMyName', S.name);
+  showGate(false);
+  renderMe();
+  refresh(true);
+  toast('已绑定 ' + S.name);
+}
+function wxLogin() {
+  acceptIdentity($('gateOid').value, $('gateNick').value);
+}
+function gateMsg(m) { var el = $('gateMsg'); if (el) el.textContent = m || ''; }
+function startVerify(id, name) {
+  if (id && NAT && NAT.verifyUser) { nat('verifyUser', id); if (name) acceptIdentity(id, name); }
+}
+window.__onVerify = function (o) {
+  if (!o || !o.ok || !o.user) { gateMsg('这个 openId 查不到荣驰账号，确认一下有没有复制全'); return; }
+  var u = o.user;
+  S.user = u;
+  var nm = u.nickName || u.nickname || u.name || '';
+  if (S.openId === (u.openId || S.openId)) {
+    acceptIdentity(u.openId || S.openId, S.name || nm);
+  }
+};
+
+/* ─────────── 数据 ─────────── */
+function refresh(manual) {
+  if (S.busy && !manual) return;
+  S.busy = true;
+  setStatus('正在刷新…');
+  var btn = $('btnRefresh');
+  if (btn) btn.classList.add('spin');
+  if (NAT && NAT.requestData) {
+    nat('requestData');
+    setTimeout(function () { endBusy(); }, 15000);
+    return;
+  }
+  // 网页版：同源 local_server
+  fetch('data?openId=' + encodeURIComponent(S.openId), { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (!j || j.ok === false) throw new Error((j && j.msg) || '接口返回异常');
+      applyPayload(j);
+    })
+    .catch(function (e) { nativeFail(e.message); })
+    .then(endBusy);
+}
+function endBusy() {
+  S.busy = false;
+  var btn = $('btnRefresh');
+  if (btn) btn.classList.remove('spin');
+}
+window.__onData = function (j) {
+  if (!j) return;
+  if (j.ok === false) { nativeFail(j.msg); return; }
+  applyPayload(j);
+};
+window.__onError = function (o) { nativeFail(o && o.msg); };
+
+function applyPayload(j) {
+  S.data = j;
+  S.at = j.at || Date.now();
+  S.errors = j.errors || [];
+  S.user = j.user || S.user;
+  S.active = j.active || null;
+  if (j.guns) {
+    for (var k in j.guns) if (j.guns.hasOwnProperty(k)) S.siteGuns[k] = j.guns[k];
+  }
+  if (S.user) {
+    var nm = S.user.nickName || S.user.nickname || S.user.name;
+    if (nm && (!S.name || S.name === maskId(S.openId))) { S.name = nm; saveCfg(); }
+  }
+  endBusy();
+  observe();
+  detect();
+  render();
+  setStatus('更新于 ' + hhmm(S.at) + (S.errors.length ? ' · ' + S.errors.length + ' 站失败' : ''));
+}
+
+/* 记录见过的枪（用于“离线但计费中”的判读） */
+function observe() {
+  if (!S.data || !S.data.guns) return;
+  for (var sid in S.data.guns) {
+    var arr = S.data.guns[sid] || [];
+    for (var i = 0; i < arr.length; i++) {
+      var g = arr[i];
+      if (!g || !g.gunNo) continue;
+      var key = sid + '|' + g.gunNo;
+      if (gunState(g) === 'busy') S.seen[key] = Date.now();
+    }
+  }
+  var keys = Object.keys(S.seen);
+  if (keys.length > 800) {
+    keys.sort(function (a, b) { return S.seen[a] - S.seen[b]; });
+    for (var n = 0; n < keys.length - 600; n++) delete S.seen[keys[n]];
+  }
+  saveCfg();
+}
+
+var USED_WIN = 6 * 3600e3;
+function usedRecently(sid, gunNo) {
+  var t = S.seen[sid + '|' + gunNo];
+  return !!t && (Date.now() - t) < USED_WIN;
+}
+
+/**
+ * 状态校准（v1.8，基于八区 50 枪位 2026-11-16 样本复核）：
+ *   权威字段：onlineStatus、workStatus、power/voltage。
+ *   - 2 + 在线 + 有功有压  → 充电中（busy，真实在充）
+ *   - 2 + 在线 + 零功率零压 → 疑似占用/故障（ghost，挂充电态但无输出，不当可充空位）
+ *   - 2 + 离线            → 离线计费中（stale，枪被拔/结算中，不是空闲）
+ *   - 0 + 在线            → 空闲（idle）；0 + 离线 → 离线（off）
+ *   - 其它（1/3/4 等）     → 未知（odd，不做定性）
+ */
+function gunState(g) {
+  if (!g) return 'off';
+  var on = num(g.onlineStatus) === 1;
+  var w = num(g.workStatus);
+  var active = num(g.power) > 0 || num(g.voltage) > 0;
+  if (w === 2) {
+    if (!on) return 'stale';
+    return active ? 'busy' : 'ghost';
+  }
+  if (w === 0) return on ? 'idle' : 'off';
+  return 'odd';
+}
+function statOf(guns) {
+  var st = { total: 0, idle: 0, busy: 0, ghost: 0, stale: 0, off: 0, odd: 0, ok: 0 };
+  if (!guns) return st;
+  for (var i = 0; i < guns.length; i++) {
+    var s = gunState(guns[i]);
+    st.total++;
+    if (s === 'idle') st.idle++;
+    else if (s === 'busy') st.busy++;
+    else if (s === 'ghost') st.ghost++;
+    else if (s === 'stale') st.stale++;
+    else if (s === 'off') st.off++;
+    else st.odd++;
+    if (s === 'idle' || s === 'busy') st.ok++;
+  }
+  return st;
+}
+
+/* ─────────── 渲染 ─────────── */
+function render() {
+  renderHome();
+  renderMe();
+  if (S.view === 'sites') renderSites();
+}
+function siteStat(s) {
+  var t = num(s && s.stat && s.stat.total);
+  var d = {
+    total: t,
+    idle: num(s && s.stat && s.stat.idle) || 0,
+    busy: num(s && s.stat && s.stat.busy) || 0,
+    ghost: num(s && s.stat && s.stat.ghost) || 0,
+    stale: num(s && s.stat && s.stat.stale) || 0,
+    off: num(s && s.stat && s.stat.off) || 0,
+    odd: num(s && s.stat && s.stat.odd) || 0,
+    ok: 0
+  };
+  if (!d.ok && !d.busy && !d.ghost && !d.stale && !d.off && !d.odd && t > d.idle) d.ok = d.idle;
+  if (!d.ok) d.ok = d.idle + d.busy;
+  if (!d.total) d.total = d.idle + d.busy + d.ghost + d.stale + d.off + d.odd;
+  return d;
+}
+
+function renderHome() {
+  var sites = (S.data && S.data.sites) || [];
+  var agg = { total: 0, idle: 0, busy: 0, ghost: 0, stale: 0 };
+  for (var i = 0; i < sites.length; i++) {
+    var st = siteStat(sites[i]);
+    agg.total += st.total; agg.idle += st.idle; agg.busy += st.busy;
+    agg.ghost += st.ghost; agg.stale += st.stale;
+  }
+  var act = S.active;
+  var hero = $('heroCard');
+  var pill = $('heroPill');
+  if (act) {
+    hero.classList.remove('idle');
+    pill.className = 'pill o'; pill.textContent = '充电中';
+    $('heroNum').textContent = num(agg.idle);
+    $('heroUnit').textContent = '个别的枪位空闲';
+    $('heroText').textContent = (act.siteName || '') + ' · ' + (act.chargeGunNo || '—') + ' 号枪在充，' +
+      (agg.idle > 0 ? '旁边还有 ' + agg.idle + ' 个空位' : '附近暂时没有空位');
+  } else {
+    hero.classList.add('idle');
+    pill.className = 'pill g'; pill.textContent = '潜伏监控';
+    $('heroNum').textContent = num(agg.idle);
+    $('heroUnit').textContent = '个空闲枪位';
+    $('heroText').textContent = sites.length ? ('监控 ' + sites.length + ' 个站点 · 共 ' + agg.total + ' 把枪') : '还没有选择监控站点';
+  }
+  $('heroAgo').textContent = S.at ? ago(S.at) : '';
+  $('kTotal').textContent = agg.total;
+  $('kBusy').textContent = agg.busy;
+  $('kStale').textContent = agg.stale;
+
+  // 我的订单（只在绑定微信身份后出现）
+  var card = $('myOrderCard');
+  if (card) {
+    if (act) {
+      card.classList.remove('hide');
+      $('myGunPill').className = 'pill o'; $('myGunPill').textContent = '进行中';
+      $('myOrderName').textContent = (act.siteName || '') + ' · ' + (act.chargeGunNo || '—') + ' 号枪';
+      $('myOrderSub').textContent = '开始于 ' + hhmm(act.startTime || act.createTime || Date.now()) +
+        (act.payAmount != null ? ' · ¥' + (num(act.payAmount) / 100).toFixed(2) : '');
+    } else if (S.openId) {
+      card.classList.remove('hide');
+      $('myGunPill').className = 'pill'; $('myGunPill').textContent = '空闲';
+      $('myOrderName').textContent = '没有进行中的订单';
+      $('myOrderSub').textContent = '在小程序下单后，这里会自动出现';
+    } else {
+      card.classList.add('hide');
+    }
+  }
+
+  // 首页监控站点
+  var watch = watchIds();
+  var box = $('homeWatch');
+  if (!watch.length) {
+    box.className = 'dim';
+    box.textContent = '还没有勾选站点，去「空位」里点星标。';
+  } else {
+    box.className = '';
+    var h = '';
+    for (var w = 0; w < watch.length && w < 6; w++) {
+      var s = findSite(watch[w].id);
+      if (!s) continue;
+      var st2 = siteStat(s);
+      h += '<div class="kv"><span>' + esc(shortName(s.name)) + '</span><b>' + st2.idle + ' 空 / ' +
+        st2.total + '</b></div>';
+    }
+    box.innerHTML = h || '<span class="dim">监控的站点不在当前数据里</span>';
+  }
+}
+
+function shortName(n) {
+  return String(n || '').replace('湖南科技大学', '').replace(/^[·\-\s]+/, '') || n;
+}
+
+function findSite(id) {
+  var sites = (S.data && S.data.sites) || [];
+  for (var i = 0; i < sites.length; i++) if (sites[i].id === id) return sites[i];
+  return null;
+}
+function watchIds() {
+  var w = cfgGet('watch', {}) || {};
+  return Object.keys(w).map(function (id) { return { id: id, th: num(w[id]) || WATCH_DEF_TH }; });
+}
+function isWatched(id) { var w = cfgGet('watch', {}) || {}; return !!w[id]; }
+function toggleWatch(id, ev) {
+  if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+  var w = cfgGet('watch', {}) || {};
+  if (w[id]) delete w[id]; else w[id] = WATCH_DEF_TH;
+  cfgSet('watch', w);
+  var csv = Object.keys(w).map(function (k) { return k + ':' + w[k]; }).join(',');
+  nat('setWatchSite', csv);
+  renderSites(); renderHome();
+  toast(w[id] ? '已加入监控' : '已从监控移除');
+}
+function setTh(id, th, ev) {
+  if (ev) ev.stopPropagation();
+  var w = cfgGet('watch', {}) || {};
+  w[id] = Math.max(1, Math.min(20, num(th)));
+  cfgSet('watch', w);
+  var csv = Object.keys(w).map(function (k) { return k + ':' + w[k]; }).join(',');
+  nat('setWatchSite', csv);
+  renderSites();
+}
+
+function setFilter(el) {
+  S.filter = el.getAttribute('data-f');
+  var chips = document.querySelectorAll('.chip[data-f]');
+  for (var i = 0; i < chips.length; i++) chips[i].classList.toggle('on', chips[i] === el);
+  renderSites();
+}
+
+function renderSites() {
+  var q = ($('q') && $('q').value || '').trim().toLowerCase();
+  var f = S.filter;
+  var all = ((S.data && S.data.sites) || []).slice();
+  var box = $('siteList');
+  if (!box) return;
+  var list = all.filter(function (s) {
+    if (q && String(s.name || '').toLowerCase().indexOf(q) < 0 &&
+        String(s.addr || '').toLowerCase().indexOf(q) < 0) return false;
+    if (f === 'watch' && !isWatched(s.id)) return false;
+    if (f === 'free' && siteStat(s).idle <= 0) return false;
+    if (f === 'keda' && !s.mon) return false;
+    return true;
+  });
+  list.sort(function (a, b) {
+    var A = isWatched(a.id) ? 0 : 1, B = isWatched(b.id) ? 0 : 1;
+    if (A !== B) return A - B;
+    var M = a.mon ? 0 : 1, N = b.mon ? 0 : 1;
+    if (M !== N) return M - N;
+    return siteStat(b).idle - siteStat(a).idle;
+  });
+  if (!list.length) {
+    box.innerHTML = '<div class="card dim" style="text-align:center;padding:26px">' +
+      (f === 'watch' ? '还没有监控站点。切到「全部」，点站点右侧的星标加入。' : '没有匹配的站点') + '</div>';
+    return;
+  }
+  var h = '';
+  for (var i = 0; i < list.length; i++) {
+    var s = list[i];
+    var st = siteStat(s);
+    var watched = isWatched(s.id);
+    var guns = S.siteGuns[s.id];
+    var folded = S.folded[s.id];
+    h += '<div class="wall' + (watched ? ' w' : '') + '">' +
+      '<div class="whead" onclick="toggleSite(\'' + esc(s.id) + '\')">' +
+      '<div class="wr1">' +
+      '<div class="nm">' + esc(shortName(s.name)) +
+      (watched ? '<span class="wtag">监控</span>' : '') + '</div>' +
+      '<div class="wk">' +
+      (st.idle ? '<span class="pill g">' + st.idle + ' 空</span>' : '') +
+      (st.busy ? '<span class="pill o">' + st.busy + ' 充</span>' : '') +
+      (st.ghost ? '<span class="pill y">' + st.ghost + ' 疑</span>' : '') +
+      (st.stale ? '<span class="pill r">' + st.stale + ' 计费</span>' : '') +
+      (!st.idle && !st.busy && !st.ghost && !st.stale ? '<span class="pill">' +
+        (guns ? st.total + ' 把' : '未读') + '</span>' : '') +
+      '</div>' +
+      '<button class="star ' + (watched ? 'on' : '') + '" onclick="toggleWatch(\'' +
+      esc(s.id) + '\',event)"><svg viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg></button>' +
+      '<svg class="chev' + (folded ? '' : ' up') + '" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>' +
+      '</div>' +
+      '<div class="ad">' + esc(s.addr || '') + pileTail(guns) + '</div>' +
+      '</div>';
+    if (!folded) {
+      h += renderGuns(s);
+      if (watched) {
+        var th = (cfgGet('watch', {}) || {})[s.id] || WATCH_DEF_TH;
+        h += '<div class="row wfoot"><span class="dim grow">空位超过 ' + th +
+          ' 个提醒我</span><button class="btn sm" onclick="setTh(\'' + esc(s.id) + '\',' +
+          (th - 1) + ',event)">−</button><button class="btn sm" style="margin-left:6px" onclick="setTh(\'' +
+          esc(s.id) + '\',' + (th + 1) + ',event)">+</button></div>';
+      }
+    }
+    h += '</div>';
+    if (!folded) maybeLoadGuns(s, i);
+  }
+  box.innerHTML = h;
+}
+
+/* 首屏把所有可见站点都排进队列，靠泵限 4 并发，别一次把接口打满 */
+var AUTO_MAX = 64;
+function maybeLoadGuns(s, i) {
+  if (S.siteGuns[s.id] || S.loading[s.id]) return;
+  if (i < AUTO_MAX || isWatched(s.id)) loadGuns(s.id);
+}
+
+/* 枪位懒加载：进页面先把当前列表的站点排进队列，限 4 并发，避免把接口打满 */
+var gunQ = [], gunBusy = 0, GUN_MAX = 4;
+function loadGuns(id) {
+  if (!id || S.siteGuns[id] || S.loading[id]) return;
+  S.loading[id] = 1;
+  gunQ.push(id);
+  pumpGuns();
+}
+function pumpGuns() {
+  while (gunBusy < GUN_MAX && gunQ.length) {
+    (function (id) {
+      if (NAT && NAT.loadSite) {
+        /* 原生桥自己回 __onSite，不占并发槽，桥那边有线程池 */
+        nat('loadSite', id);
+        setTimeout(function () { if (!S.siteGuns[id]) S.loading[id] = 0; }, 9000);
+        return;
+      }
+      gunBusy++;
+      fetch('site?id=' + encodeURIComponent(id), { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (j && j.ok) {
+            S.siteGuns[j.siteId || id] = j.guns || [];
+            setSiteStat(j.siteId || id);
+            if (S.view === 'sites') scheduleRender();
+          } else { S.loading[id] = 0; }
+        })
+        .catch(function () { S.loading[id] = 0; })
+        .then(function () { gunBusy--; setTimeout(pumpGuns, 60); });
+    })(gunQ.shift());
+  }
+}
+var _rTm = 0;
+function scheduleRender() {
+  clearTimeout(_rTm);
+  _rTm = setTimeout(function () { if (S.view === 'sites') renderSites(); }, 140);
+}
+
+function toggleSite(id) {
+  S.folded[id] = !S.folded[id];
+  if (!S.folded[id]) loadGuns(id);
+  renderSites();
+}
+function expandSite(id) { toggleSite(id); }
+
+window.__onSite = function (o) {
+  if (!o || !o.ok) {
+    var sid = (o && o.siteId) || '';
+    if (sid) S.loading[sid] = 0;
+    toast('这个站点读不到：' + ((o && o.msg) || '接口异常'));
+    return;
+  }
+  S.siteGuns[o.siteId] = o.guns || [];
+  S.loading[o.siteId] = 0;
+  setSiteStat(o.siteId);
+  if (S.view === 'sites') scheduleRender();
+};
+
+/* 枪位到齐后回填站点统计，免得非监控站点一直显示「读取中」 */
+function setSiteStat(id) {
+  var arr = S.siteGuns[id];
+  if (!arr) return;
+  var sites = (S.data && S.data.sites) || [];
+  for (var i = 0; i < sites.length; i++) {
+    if (String(sites[i].id) === String(id)) {
+      var st = statOf(arr);
+      delete st.ok;
+      sites[i].stat = st;
+      if (!S.at) S.at = Date.now();
+      renderHome();
+      return;
+    }
+  }
+}
+
+/* 站头副标题后缀：一个站点常挂多台桩，明确写出来，避免用户以为枪号重复是 bug */
+function pileTail(guns) {
+  if (!guns || !guns.length) return '';
+  var set = {}, n = 0;
+  for (var i = 0; i < guns.length; i++) {
+    var k = String(guns[i].pileNo || guns[i].pileId || '');
+    if (k && !set.hasOwnProperty(k)) { set[k] = 1; n++; }
+  }
+  if (n <= 1) return '';
+  return '<span class="ptail">' + n + ' 台桩 / ' + guns.length + ' 把枪</span>';
+}
+
+function shortPile(p) {
+  var s = String(p || '—');
+  // pileNo 是 8 位机内码（11003211），短尾号更好认；完整值仍放在 title 里
+  return s.length > 4 ? s.slice(-4) : s;
+}
+
+function renderGuns(s) {
+  var guns = S.siteGuns[s.id];
+  if (!guns) {
+    return '<div class="guns"><div class="gun load" onclick="event.stopPropagation();loadGuns(\'' +
+      esc(s.id) + '\');renderSites()">点我读这个站点的枪位</div></div>';
+  }
+  if (!guns.length) return '<div class="dim" style="margin-top:10px">这个站点暂时没有枪位数据</div>';
+  var mine = S.active && String(S.active.siteId) === String(s.id) ? String(S.active.chargeGunNo || '') : '';
+  var minePile = S.active && String(S.active.siteId) === String(s.id) ?
+    String(S.active.pileNo == null ? '' : S.active.pileNo) : '';
+  /* 一个站点下会挂多台桩（pileNo 不同），每台桩的枪都是从 01 开始编号 ——
+     直接平铺会看到三个「01号」。按 pileNo 分组，组头写桩号，枪格只写枪号。 */
+  var groups = [], idx = {};
+  for (var i = 0; i < guns.length; i++) {
+    var g = guns[i];
+    var pk = String(g.pileNo || g.pileId || '—');
+    if (!idx.hasOwnProperty(pk)) { idx[pk] = groups.length; groups.push({ pile: pk, list: [] }); }
+    groups[idx[pk]].list.push(g);
+  }
+  groups.sort(function (a, b) { return a.pile.localeCompare(b.pile, 'zh-Hans-CN', { numeric: true }); });
+  var h = '';
+  for (var k = 0; k < groups.length; k++) {
+    var grp = groups[k];
+    grp.list.sort(function (a, b) {
+      return String(a.gunNo || '').localeCompare(String(b.gunNo || ''), 'zh-Hans-CN', { numeric: true });
+    });
+    var idle = 0, busy = 0;
+    for (var z = 0; z < grp.list.length; z++) {
+      var zs = gunState(grp.list[z]);
+      if (zs === 'idle') idle++; else if (zs === 'busy') busy++;
+    }
+    h += '<div class="pilegrp"><div class="pilehead" title="' + esc('桩号 ' + grp.pile) + '">' +
+      '<em>桩 ' + esc(shortPile(grp.pile)) + '</em>' +
+      '<i>' + grp.list.length + ' 把 · 空 ' + idle + (busy ? ' · 充 ' + busy : '') + '</i></div><div class="guns">';
+    for (var j = 0; j < grp.list.length; j++) {
+      var g2 = grp.list[j];
+      var st = gunState(g2);
+      var cls = st === 'idle' ? 'ok' : st === 'busy' ? 'busy' : st === 'ghost' ? 'ghost' :
+        st === 'stale' ? 'stale' : st === 'odd' ? 'odd' : 'off';
+      var label = st === 'idle' ? '空闲' : st === 'busy' ? '充电中' :
+        st === 'ghost' ? '疑似占用' : st === 'stale' ? '计费中' :
+        st === 'odd' ? '未知' : '离线';
+      var isMine = mine && String(g2.gunNo) === mine &&
+        (!minePile || String(g2.pileNo) === minePile);
+      h += '<div class="gun ' + cls + (isMine ? ' me' : '') + '" title="' +
+        esc('桩 ' + grp.pile + ' · ' + (g2.gunNo || '—') + '号 · ' + label) + '">' +
+        '<b>' + esc(g2.gunNo || '—') + '号</b><span>' + label + '</span></div>';
+    }
+    h += '</div></div>';
+  }
+  return h;
+}
+
+function renderMe() {
+  var sites = (S.data && S.data.sites) || [];
+  var agg = { idle: 0, total: 0 };
+  for (var i = 0; i < sites.length; i++) { var st = siteStat(sites[i]); agg.idle += st.idle; agg.total += st.total; }
+  var nm = soloOn() ? '空位模式'
+    : (S.name || (S.user && (S.user.nickName || S.user.nickname || S.user.name)) || '未登录');
+  $('ava').textContent = String(nm).slice(0, 1);
+  $('meName').textContent = nm;
+  var swBtn = $('meSwitch');
+  if (swBtn) swBtn.textContent = soloOn() ? '绑定' : '切换';
+  $('meOid').textContent = S.openId ? maskId(S.openId) : '只看站点空位与提醒';
+  $('meVer').textContent = 'v' + VER.name + ' (' + VER.code + ')';
+  var mw = $('meWeb'); if (mw) mw.textContent = '#' + S.webCode;
+  $('swNotify').classList.toggle('on', cfgGet('notify', true));
+  $('swVac').classList.toggle('on', cfgGet('vacancy', true));
+  $('swSound').classList.toggle('on', cfgGet('sound', true));
+  $('thSub').textContent = '监控站点超过 ' + WATCH_DEF_TH + ' 个空位（可逐站调整）';
+  var sel = $('selPoll');
+  if (sel) sel.value = String(cfgGet('poll', POLL_DEF));
+  $('setPollTxt').textContent = cfgGet('poll', POLL_DEF) + ' 秒';
+  var diag = $('diagTxt');
+  if (diag) {
+    diag.textContent = S.data ? ('本次数据：' + sites.length + ' 站 / ' + agg.total + ' 枪，' +
+      agg.idle + ' 空闲；失败 ' + (S.errors || []).length + ' 站。') : '';
+  }
+}
+
+/* ─────────── 设置交互 ─────────── */
+function toggleSheet(id) {
+  var el = $(id); if (!el) return;
+  el.classList.toggle('on');
+}
+function openSheet(id) {
+  var el = $(id);
+  if (el) el.classList.add('on');
+  if (id === 'sheetSet') renderMe();
+  if (id === 'sheetPush') {
+    var ao = $('advOidShow'); if (ao) ao.textContent = S.openId ? maskId(S.openId) : '未绑定';
+    var adv = $('advOid'); if (adv) adv.value = S.openId || '';
+  }
+}
+function closeSheet(id) { var el = $(id); if (el) el.classList.remove('on'); }
+
+function setPoll(v) {
+  v = num(v) || POLL_DEF;
+  cfgSet('poll', v);
+  nat('setPollSec', v);
+  $('setPollTxt').textContent = v + ' 秒';
+  startTimer();
+}
+function tog(key, el) {
+  var cur = !cfgGet(key, true);
+  cfgSet(key, cur);
+  if (el) el.classList.toggle('on', cur);
+  if (key === 'notify') nat('setNotifyEnabled', cur);
+  if (key === 'vacancy') nat('setVacancyEnabled', cur);
+  if (key === 'sound') nat('setNotifyEnabled', cfgGet('notify', true) && cur);
+  if (key === 'notify' || key === 'vacancy') {
+    var csv = Object.keys(cfgGet('watch', {}) || {}).map(function (k) {
+      return k + ':' + ((cfgGet('watch', {}) || {})[k] || WATCH_DEF_TH);
+    }).join(',');
+    nat('setWatchSite', csv);
+  }
+}
+function testNotify() {
+  if (NAT && NAT.testNotify) { nat('testNotify'); toast('已发测试通知'); }
+  else if (window.Notification) {
+    if (Notification.permission === 'granted') new Notification('荣驰充电', { body: '通知链路正常' });
+    else Notification.requestPermission();
+  } else toast('当前环境不支持系统通知');
+}
+function clearSeen() { S.seen = {}; saveCfg(); toast('已清空'); }
+function relogin() { showGate(true); }
+function openUrl(u) { if (NAT && NAT.openUrl) nat('openUrl', u); else window.open(u, '_blank'); }
+
+/* ─────────── 变化检测 ─────────── */
+var prev = { activeKey: '', gunState: '', idle: {} };
+function detect() {
+  var activeKey = S.active ? String(S.active.orderNo || S.active.id || '') : '';
+  if (cfgGet('notify', true) && prev.activeKey && !activeKey) {
+    alarm('充电已结束', '上一单已经不在进行中，去小程序看扣费和退款。');
+  }
+  if (cfgGet('notify', true) && S.active) {
+    var mine = myGun();
+    var st = mine ? gunState(mine) : '';
+    if (prev.gunState === 'busy' && st === 'idle') {
+      alarm('枪位已变空闲', '你正在用的枪从「充电中」变成「空闲」，可能被拔了或车已充满。');
+    }
+    prev.gunState = st;
+  } else prev.gunState = '';
+  prev.activeKey = activeKey;
+
+  if (cfgGet('vacancy', true)) {
+    var sites = (S.data && S.data.sites) || [];
+    var w = cfgGet('watch', {}) || {};
+    for (var i = 0; i < sites.length; i++) {
+      var s = sites[i];
+      if (!w[s.id]) continue;
+      var th = num(w[s.id]) || WATCH_DEF_TH;
+      var now = siteStat(s).idle;
+      var old = prev.idle[s.id];
+      if (old !== undefined && old <= th && now > th) {
+        alarm('有空位了 · ' + shortName(s.name), shortName(s.name) + ' 现在空闲 ' + now + ' 个（阈值 ' + th + '）。');
+      }
+      prev.idle[s.id] = now;
+    }
+  }
+}
+function myGun() {
+  if (!S.active) return null;
+  var arr = S.siteGuns[S.active.siteId] || [];
+  var wantNo = String(S.active.chargeGunNo == null ? '' : S.active.chargeGunNo);
+  var wantPile = String(S.active.pileNo == null ? '' : S.active.pileNo);
+  /* 同一站点多台桩，gunNo 会重复，必须带上 pileNo 才能定位到唯一一把 */
+  if (wantPile) {
+    for (var k = 0; k < arr.length; k++) {
+      if (String(arr[k].gunNo) === wantNo && String(arr[k].pileNo) === wantPile) return arr[k];
+    }
+  }
+  for (var i = 0; i < arr.length; i++) {
+    if (String(arr[i].gunNo) === wantNo) return arr[i];
+  }
+  return null;
+}
+function alarm(title, text) {
+  $('alarmTitle').textContent = title;
+  $('alarmText').textContent = text;
+  $('alarm').classList.add('on');
+  vib(200);
+  if (cfgGet('sound', true)) beep();
+  if (NAT && NAT.testNotify) { /* 应用内已有系统通知，不重复 */ }
+  else if (window.Notification && Notification.permission === 'granted') {
+    try { new Notification(title, { body: text }); } catch (e) {}
+  }
+}
+function closeAlarm() { $('alarm').classList.remove('on'); }
+function beep() {
+  try {
+    var C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return;
+    var ctx = beep.ctx || (beep.ctx = new C());
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = 880;
+    g.gain.setValueAtTime(0.0001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.32);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + 0.34);
+  } catch (e) {}
+}
+
+/* ─────────── 定时 ─────────── */
+var timer = null;
+function startTimer() {
+  if (timer) clearInterval(timer);
+  var base = num(cfgGet('poll', POLL_DEF)) || POLL_DEF;
+  var sec = S.active ? Math.max(15, base) : Math.max(60, base);
+  timer = setInterval(function () {
+    if (document.hidden) return;
+    refresh(false);
+  }, sec * 1000);
+}
+
+/* ─────────── 启动 ─────────── */
+function boot() {
+  loadCfg();
+  var st = nat('state');
+  if (st) {
+    try {
+      var o = typeof st === 'string' ? JSON.parse(st) : st;
+      if (o.openId) S.openId = o.openId;
+      if (o.myName) S.name = o.myName;
+      if (o.pollSec) cfgSet('poll', o.pollSec);
+      if (o.watchSite) {
+        var w = {}, parts = String(o.watchSite).split(',');
+        for (var i = 0; i < parts.length; i++) {
+          var p = parts[i].trim(); if (!p || p === 'none') continue;
+          var kv = p.split(':'); w[kv[0]] = num(kv[1]) || WATCH_DEF_TH;
+        }
+        if (Object.keys(w).length) cfgSet('watch', w);
+      }
+      if (o.solo && !S.openId) cfgSet('solo', true);
+      if (o.webCode) S.webCode = o.webCode;
+      if (o.versionName) VER.name = o.versionName;
+      if (o.versionCode) VER.code = o.versionCode;
+    } catch (e) {}
+  }
+
+  // 未绑定：一律进空位模式，不再拦登录页
+  if (!S.openId) {
+    cfgSet('solo', true);
+    nat('setSolo', true);
+    renderMe();
+    refresh(true);
+    startTimer();
+    setStatus('空位模式 · 只看站点');
+    if (NAT && NAT.checkUpdate) setTimeout(function () { checkUpdate(false); }, 4000);
+    return;
+  }
+  nat('setMyName', S.name);
+  if (NAT && NAT.verifyUser) nat('verifyUser', S.openId);
+  refresh(true);
+  startTimer();
+  renderMe();
+  setStatus('已登录 · ' + (S.name || maskId(S.openId)));
+  if (NAT && NAT.checkUpdate) setTimeout(function () { checkUpdate(false); }, 4000);
+}
+
+document.addEventListener('DOMContentLoaded', boot);
+window.addEventListener('online', function () { toast('网络恢复了'); refresh(true); });
+window.addEventListener('offline', function () { setStatus('网络已断开'); });
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden && S.openId) refresh(false);
+});
+</script>
+</body>
+</html>
