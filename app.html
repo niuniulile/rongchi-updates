@@ -509,7 +509,7 @@ a{color:var(--blue);text-decoration:none}
 var NAT = window.RC || null;
 var CFG_KEY = 'rongchi.cfg.v2';
 var CACHE_KEY = 'rongchi.data.cache';
-var VER = { code: 32, name: '2.2.2', assetWeb: 23 };
+var VER = { code: 32, name: '2.2.2', assetWeb: 24 };
 var POLL_DEF = 30;
 
 var S = {
@@ -1031,9 +1031,20 @@ function setFilter(el) {
 
 function freeGunPeek(sid) {
   var arr = S.siteGuns[sid] || [];
-  var out = [];
+  var byPile = {};
   for (var i = 0; i < arr.length; i++) {
-    if (resolveGun(arr[i], sid) === 'idle') out.push(String(arr[i].gunNo || '—'));
+    if (resolveGun(arr[i], sid) !== 'idle') continue;
+    var pk = String(arr[i].pileNo || '—');
+    (byPile[pk] = byPile[pk] || []).push(String(arr[i].gunNo || '—'));
+  }
+  var keys = Object.keys(byPile);
+  var multi = keys.length > 1;
+  var out = [];
+  for (var k = 0; k < keys.length; k++) {
+    var guns = byPile[keys[k]].sort(function (a, b) {
+      return a.localeCompare(b, 'zh-Hans-CN', { numeric: true });
+    });
+    out.push(multi ? shortPile(keys[k]) + '·' + guns.join('/') : guns.join('/'));
   }
   return out;
 }
@@ -1105,7 +1116,7 @@ function renderSites() {
       h += '<div class="freepeek">空闲枪：' + esc(freeNos.slice(0, 8).join('、')) +
         (freeNos.length > 8 ? ' 等 ' + freeNos.length + ' 把' : '') + '</div>';
     }
-      '</div>';
+    h += '</div>';
     if (!folded) {
       h += renderGuns(s);
       if (watched) {
