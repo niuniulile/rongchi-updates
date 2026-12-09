@@ -509,7 +509,7 @@ a{color:var(--blue);text-decoration:none}
 var NAT = window.RC || null;
 var CFG_KEY = 'rongchi.cfg.v2';
 var CACHE_KEY = 'rongchi.data.cache';
-var VER = { code: 32, name: '2.2.2', assetWeb: 24 };
+var VER = { code: 32, name: '2.2.2', assetWeb: 25 };
 var POLL_DEF = 30;
 
 var S = {
@@ -1270,9 +1270,6 @@ function renderGuns(s) {
   for (var k = 0; k < groups.length; k++) {
     var grp = groups[k];
     grp.list.sort(function (a, b) {
-      var sa = resolveGun(a, s.id), sb = resolveGun(b, s.id);
-      if (sa === 'idle' && sb !== 'idle') return -1;
-      if (sb === 'idle' && sa !== 'idle') return 1;
       return String(a.gunNo || '').localeCompare(String(b.gunNo || ''), 'zh-Hans-CN', { numeric: true });
     });
     var idle = 0, busy = 0;
